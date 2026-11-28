@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "World Atelier",
+  "productName": "Worldweave",
   "version": "0.1.0",
   "identifier": "dev.worldatelier.game",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "世界工作台",
+        "title": "Worldweave · 世衍",
         "width": 1360,
         "height": 850,
         "resizable": true,

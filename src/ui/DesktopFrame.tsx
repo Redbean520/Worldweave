@@ -10,7 +10,7 @@ export function DesktopFrame({title, actions, navigation, hidden, children}: {
   return <div className="ui-desktop" hidden={hidden}>
     <header className="ui-topbar">
       <span className="ui-brand-mark" aria-hidden="true">✦</span>
-      <span className="ui-brand">世界工作台</span>
+      <span className="ui-brand">Worldweave</span>
       <span className="ui-topbar-title">{title}</span>
       {actions && <div className="ui-topbar-actions">{actions}</div>}
     </header>

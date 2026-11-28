@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "inputs": [
+    {
+      "name": "planet-site",
+      "origin": "星球推演 1.5.1 · 本机原版 site",
+      "files": 468,
+      "sha256": "fc314cef0dfb8f6fba474278223876ea81fb64821a2db6e6f3e168a4555e4146"
+    },
+    {
+      "name": "vendor-atlas",
+      "origin": "文明与地图源自项目既有兼容副本 · 上游修订号未独立确认",
+      "files": 1098,
+      "sha256": "79a94644b6ea4e47eedb1a931867f2d6f34ca7b4c5db3ed17d66302cc7feb090"
+    },
+    {
+      "name": "vendor-planet",
+      "origin": "星球推演 1.5.1 · 项目既有四个核心 JS 及来源说明",
+      "files": 5,
+      "sha256": "7e3521180a5aac89cdc99622ac60260268dbad2ed747faf46bf8579fb630c4b1"
+    }
+  ]
+}

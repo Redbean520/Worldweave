@@ -31,7 +31,7 @@ export function FoundationDemo({onExit}: {onExit: () => void}) {
     setPreviewName(name.trim());
   }
 
-  return <DesktopFrame title="组件样例" actions={<Button kind="quiet" onClick={onExit}>← 返回世界工作台</Button>}
+  return <DesktopFrame title="组件样例" actions={<Button kind="quiet" onClick={onExit}>← 返回 Worldweave</Button>}
     navigation={sections.map(section => <a key={section.id} href={`#${section.id}`}>{section.label}</a>)}>
     <div className="ui-page-heading">
       <h1 ref={heading} tabIndex={-1}>桌面界面组件</h1>
@@ -62,7 +62,7 @@ export function FoundationDemo({onExit}: {onExit: () => void}) {
         </div>
       </Panel>
     </div>
-    <p className="ui-build">构建号 <span data-build-id>{import.meta.env.VITE_ATELIER_BUILD_ID || '开发预览'}</span></p>
+    <p className="ui-build">构建号 <span data-build-id>{import.meta.env.VITE_WORLDWEAVE_BUILD_ID || '开发预览'}</span></p>
     <Dialog open={dialog} title="应用地图设置？" onDismiss={() => setDialog(false)} actions={<>
       <Button autoFocus onClick={() => setDialog(false)}>取消</Button>
       <Button kind="primary" onClick={() => {setDialog(false); setConfirmed(true);}}>确认</Button>

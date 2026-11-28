@@ -1,5 +1,5 @@
 import type {Ref} from 'react';
-import type {PlanetCatalogEntry} from '../planetCatalog';
+import type {PlanetCatalogEntry} from '../map/workspace/planetCatalog';
 import {Button, Notice} from './controls';
 import './world-home.css';
 

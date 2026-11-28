@@ -1,4 +1,5 @@
 node_modules/
+/.local-deps/
 dist/
 releases/
 src-tauri/target/

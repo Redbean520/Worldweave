@@ -1,12 +1,20 @@
 {
-  "name": "ai-game",
+  "name": "worldweave",
   "version": "0.1.0",
-  "description": "",
+  "description": "Worldweave, an open-ended world strategy and civilization simulation game.",
   "scripts": {
+    "maps:prepare": "node scripts/build/map-inputs.mjs",
+    "pretest": "node scripts/build/map-inputs.mjs --check",
     "test": "vitest run",
+    "predev": "node scripts/build/map-inputs.mjs --check",
     "dev": "vite --host 127.0.0.1",
+    "prebuild": "node scripts/build/map-inputs.mjs --check",
     "build": "tsc --noEmit && vite build",
-    "desktop:portable": "node scripts/build-portable.mjs",
+    "test:maps": "node tests/e2e/check-planet-workspace.mjs && node tests/e2e/check-map-package.mjs && node tests/e2e/check-ui.mjs",
+    "test:desktop": "node tests/e2e/check-foundation.mjs",
+    "test:native-files": "node tests/e2e/check-native.mjs",
+    "test:profile": "node tests/e2e/check-profile-compat.mjs",
+    "desktop:portable": "node scripts/build/portable.mjs",
     "tauri": "tauri"
   },
   "keywords": [],
