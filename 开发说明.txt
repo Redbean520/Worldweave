@@ -1,0 +1,23 @@
+世界工作台 / 桌面技术验证 0.1
+
+开发技术：TypeScript、React、WebGL 2、Tauri 2（Rust）。
+「创建世界」使用《星球推演》1.5.1 的向导、地形编辑器、自然生成与地图渲染。「我的世界」显示已保存的星球地图，点击卡片可打开。绘图草稿从「星球地图与绘图草稿」重开。旧版 JSON 存档从「读取世界」打开，旧版工具与内容包在「旧版工作区」。
+运行开发服务或构建生产包时，需要保留工作区同级的「参考/星球推演 · 1.5.1/site」。Vite 将原版资源与接入改动一并打包。成品运行时可直接使用包内资源。
+
+启动桌面开发：在本目录运行 powershell -ExecutionPolicy Bypass -File ./开始开发.ps1
+浏览器预览：npm run dev。通过浏览器选择和下载 JSON 文件；桌面版使用 Windows 文件对话框。
+检查：npm run build；npm test。启动浏览器预览后运行 node scripts/check-planet-workspace.mjs 验收原版地图工作区。
+构建免安装版：在具备 Rust MSVC 和 Windows SDK 的 Windows 环境运行 npm run desktop:portable。输出在 releases/windows/<构建号>/WorldAtelier.exe，命令结束时会打印完整路径。目标机器需要系统 WebView2。桌面程序会读取内置前端资源。
+验收免安装版：关闭开发服务，运行 node scripts/check-foundation.mjs --exe <EXE 路径>，核对构建号与组件操作。加 --world 验证生成、保存、返回首页及重开地图。
+
+验证操作：
+1. 程序生成、导入彩色轮廓图和灰度高度图，检查成图和自然图层。
+2. 进入空世界，绘制大陆和岛屿，按轮廓生成地势。生成自然地图后，从世界列表重开并继续编辑。
+3. 载入 examples/amber-ocean.json，球体变为琥珀色。
+4. 保存并重读，内容包配置保留；停用包后恢复默认颜色。
+5. 非法格式、未知存档版本或脚本字段应被拒绝。
+
+内容包只支持 visual-theme 类型，内嵌在存档中以复现显示。
+依赖解析、通用规则脚本、存档迁移、工坊上传下载尚未实现。
+Steamworks 初始化、覆盖界面、创意工坊均未接入和验证。
+Tauri 目前是待验证的桌面候选，不代表已满足最终 Steam 发行条件。

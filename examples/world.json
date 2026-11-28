@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "generator": "display-probe-1",
+  "name": "桌面验证世界",
+  "seed": 20261127,
+  "packs": [
+    {
+      "format": 1,
+      "id": "example.amber-ocean",
+      "version": "1.0.0",
+      "name": "琥珀色海洋 · 显示测试",
+      "kind": "visual-theme",
+      "oceanColor": "#815b34"
+    }
+  ]
+}

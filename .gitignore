@@ -1,0 +1,7 @@
+node_modules/
+dist/
+releases/
+src-tauri/target/
+test-results/
+evidence/native-pid.txt
+evidence/native-world-*.json

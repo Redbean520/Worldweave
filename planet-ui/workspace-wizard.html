@@ -1,0 +1,22 @@
+<section id="wizard" class="overlay wizard" aria-labelledby="wizTitle" hidden>
+  <div class="card wiz">
+    <header class="wiz-head">
+      <div>
+        <p id="wizSub"></p>
+        <h2 id="wizTitle" tabindex="-1">创建世界</h2>
+      </div>
+      <button type="button" class="x" id="wizClose" aria-label="退出当前设置">×</button>
+    </header>
+    <nav class="wiz-steps" id="wizSteps" aria-label="世界设置步骤"></nav>
+    <div class="wiz-body" id="wizBody" tabindex="0" aria-label="当前步骤的设置"></div>
+    <footer class="wiz-foot">
+      <div class="dots" id="wizDots" aria-hidden="true"></div>
+      <div class="atelier-wizard-actions">
+        <button type="button" class="btn ghost" id="wizSaved" hidden>我的世界</button>
+        <button type="button" class="btn ghost" id="wizRandom">全部随机</button>
+        <button type="button" class="btn ghost" id="wizPrev">上一步</button>
+        <button type="button" class="btn primary" id="wizNext">下一步</button>
+      </div>
+    </footer>
+  </div>
+</section>
