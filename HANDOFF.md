@@ -2,7 +2,7 @@
 
 **2026-11-29 · WF-002 已通过工程验收。**
 
-- 正式仓库 `D:/AI-GAME/Worldweave`，本地 `main`。起始提交 `ae1bb68`，工作树起始干净。
+- 正式仓库 `D:/AI-GAME/Worldweave`，GitHub 私有仓库 [Redbean520/Worldweave](https://github.com/Redbean520/Worldweave)，本地 `main` 跟踪 `origin/main`。起始提交 `ae1bb68`。
 - 当前地图接口、身份规则、通信与所属数据见 [MapAccess](docs/architecture/map-access.md) 和 [地图身份决策](docs/decisions/002-map-identity.md)。保留原地图、旧 JSON 和世界包兼容入口。
 - [验收与性能记录](docs/logs/WF-002.md) 包含生产构建、地图回归、Edge 和 WebView2 的实际结果。 [当前便携产物](../releases/windows/20261129T070601271Z/Worldweave.exe)
 - 接手时按 [协作规范](AGENTS.md) 的首发前验收规则执行。下一次便携构建使用固定输出路径。
