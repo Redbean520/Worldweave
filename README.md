@@ -34,7 +34,7 @@ npm run test:native-files -- "<Worldweave.exe>"
 npm run test:profile -- "<旧版 EXE>" "<Worldweave.exe>"
 ```
 
-浏览器端到端使用 Edge，原生用例使用隔离 WebView2。可通过 `WORLDWEAVE_TEST_URL` 指向生产预览，通过 `WORLDWEAVE_BASELINE_PLANET_ZIP` 选择已知 WF-001A 世界包。免安装版默认输出到父目录 `releases/windows/<构建号>/Worldweave.exe`，可设置 `WORLDWEAVE_RELEASE_DIR`。开发桌面宿主可运行 `npm run tauri -- dev`。验收清单见 [WF-001](docs/tasks/WF-001-baseline.md)。
+浏览器端到端使用 Edge，原生用例使用隔离 WebView2。可通过 `WORLDWEAVE_TEST_URL` 指向生产预览，通过 `WORLDWEAVE_BASELINE_PLANET_ZIP` 选择已知 WF-001A 世界包。用 `WORLDWEAVE_GENERATED_PLANET_ZIP` 可让旧 EXE 在 profile 回归中导入 `test-results/world-packages/worldweave-roundtrip.planet.zip`。免安装版默认输出到父目录 `releases/windows/<构建号>/Worldweave.exe`，可设置 `WORLDWEAVE_RELEASE_DIR`。开发桌面宿主可运行 `npm run tauri -- dev`。验收清单见 [WF-001](docs/tasks/WF-001-baseline.md)。
 
 ## 项目文档
 

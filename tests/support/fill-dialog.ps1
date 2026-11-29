@@ -8,6 +8,8 @@ using System.Runtime.InteropServices;
 public class DialogClick {
  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, string text);
+ [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr dialog, int id);
+ [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr window);
 }
 '@
 $probePid=$ProcessId
@@ -30,12 +32,12 @@ do {
    $combo=$window.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$saveCondition)
   }
   if($null -ne $combo){
-   $editCondition=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Edit)
+   $editCondition=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty,'Edit')
    $edits=@($combo.FindAll([System.Windows.Automation.TreeScope]::Descendants,$editCondition))
-   if($combo.Current.ControlType -eq [System.Windows.Automation.ControlType]::Edit){$edits+= $combo}
+   if($combo.Current.ClassName -eq 'Edit'){$edits+= $combo}
    $filled=$false
    foreach($edit in $edits){
-    if(!$edit.Current.IsEnabled -or $edit.Current.IsOffscreen){continue}
+    if(!$edit.Current.IsEnabled){continue}
     $pattern=$null
     if($edit.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern,[ref]$pattern) -and !$pattern.Current.IsReadOnly){
      $pattern.SetValue($nativePath)
@@ -47,11 +49,13 @@ do {
    }
    if(!$filled){continue}
    $buttonCondition=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty,'1')
-   $typeCondition=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
+   $typeCondition=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty,'Button')
    $both=New-Object System.Windows.Automation.AndCondition($buttonCondition,$typeCondition)
    $button=$window.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$both)
-   if($null -eq $button -or !$button.Current.IsEnabled -or !$button.Current.NativeWindowHandle){continue}
-   if(![DialogClick]::PostMessage([IntPtr]$button.Current.NativeWindowHandle,245,[IntPtr]::Zero,[IntPtr]::Zero)){continue}
+   $buttonHandle=[DialogClick]::GetDlgItem([IntPtr]$window.Current.NativeWindowHandle,1)
+   if(!$buttonHandle -and $null -ne $button){$buttonHandle=[IntPtr]$button.Current.NativeWindowHandle}
+   if(!$buttonHandle -or ![DialogClick]::IsWindowEnabled($buttonHandle)){continue}
+   if(![DialogClick]::PostMessage($buttonHandle,245,[IntPtr]::Zero,[IntPtr]::Zero)){continue}
    Write-Output 'Native file dialog submitted'
    exit 0
   }

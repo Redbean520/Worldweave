@@ -1,4 +1,6 @@
-# Worldweave｜开发状态
+# Worldweave｜WF-001A 阶段状态存档
+
+以下内容保留本地基线提交前的现场。当前状态由 [仓库 STATUS](../../STATUS.md) 维护。
 
 更新于 2026-11-28。正式名称 Worldweave，项目标识符 `worldweave`，中文暂定“世衍”。产品界面和构建名称等待 WF-001B 批次更新。
 

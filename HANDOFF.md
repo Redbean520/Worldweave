@@ -1,8 +1,9 @@
 # 当前交接
 
-**2026-11-28 · WF-001B / C。** 已完成父工作区分类、源码分层、Worldweave 运行时品牌和地图依赖输入锁定，正在执行回归。用户授权本轮本地提交及 WF-001C，所有远程推送和 WF-002 仍需另行授权。
+**2026-11-29 · WF-001B / C 已交付。** [开发日志](docs/logs/WF-001B-001C.md) 记录实际改动、命令结果、测试问题及迁移清单。
 
-- 正式仓库为 `D:/AI-GAME/Worldweave`。首个提交 `36a1be0` 留作重构前回退点。
-- 主要改动在 `src/app`、`src/map/workspace`、`src/legacy`、`scripts/build`、`tests` 和 `docs`。主地图和旧 JSON 算法沿用既有实现。
-- 本轮剩余为回归、定稿和提交。见 [状态](STATUS.md)、[实施方案](docs/tasks/WF-001-baseline.md) 及 [地图依赖决策](docs/decisions/001-workspace-and-map-inputs.md)。
-- 接手时先读 [AGENTS](AGENTS.md) 和 [长期上下文](PROJECT_CONTEXT.md)，再用 `git status --short --branch` 和 `git log -3 --oneline` 对照。
+- 正式仓库为 `D:/AI-GAME/Worldweave`。本地回退基线 `36a1be0`，重构提交 `e358365`，验收和最终交接见当前 `main` 最近提交。交付时正式工作树干净，无远程及推送。
+- 本轮改动覆盖 `src/app`、`src/map/workspace`、`src/legacy`、`scripts/build`、`tests`、根记忆文档及 `docs`。主地图、旧 JSON 和存储身份沿用。依赖以哈希锁定的外置输入准备。 [ADR-001](docs/decisions/001-workspace-and-map-inputs.md)
+- 真实结果包括前端和桌面构建、10 项单测、完整地图链路、重构前后世界包、原生 JSON 对话框、旧版和新版共用隔离 profile 的互读。Windows 文件对话框按原生 Edit 类定位，CDP 等待真实应用页。网络 npm Registry 安装本轮未通过，独立构建复用已核对版本的本机依赖。
+- 下次先读 [AGENTS](AGENTS.md)、[PROJECT_CONTEXT](PROJECT_CONTEXT.md) 和 [STATUS](STATUS.md)，查看 Git。若用户批准 [WF-002](docs/tasks/WF-002-map-interface.md)，优先阅读 [主地图接入脚本](scripts/build/planet-workspace.mjs) 和 [目录适配](src/map/workspace/planetCatalog.ts)。
+- 当前无后续授权。WF-002、许可待定输入的分发、存储迁移、重写地图和新增玩法都不自动开始。
