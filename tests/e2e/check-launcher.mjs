@@ -44,7 +44,9 @@ try {
 
   await button('设置').click();
   const tabs = page.getByRole('tab');
-  await expect(tabs).toHaveCount(7);
+  await expect(tabs).toHaveCount(6);
+  await expect(page.getByRole('tab',{name:'音频',exact:true})).toHaveCount(0);
+  await expect(page.locator('.ww-settings')).not.toContainText('尚未接通');
   await page.getByRole('checkbox',{name:'提高菜单对比度'}).check();
   await expect(page.locator('.ww-launcher')).toHaveAttribute('data-contrast','high');
   await page.getByRole('checkbox',{name:'减少菜单动态效果'}).check();
@@ -54,8 +56,6 @@ try {
   await expect(page.getByRole('tab',{name:'图形',exact:true})).toBeFocused();
   await page.getByRole('checkbox',{name:'显示菜单地形背景'}).uncheck();
   await expect(page.locator('.ww-launcher')).toHaveAttribute('data-relief','false');
-  await page.getByRole('tab',{name:'音频',exact:true}).click();
-  await expect(page.getByRole('tabpanel')).toContainText('尚未接通');
   await page.getByRole('tab',{name:'游戏',exact:true}).click();
   await page.getByRole('checkbox',{name:'启动时直接进入主菜单'}).check();
   await page.reload();

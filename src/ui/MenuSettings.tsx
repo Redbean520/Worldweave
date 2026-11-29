@@ -5,7 +5,7 @@ import type {MenuPreferences} from '../app/preferences';
 import {Button, Field, Panel, Tabs} from './controls';
 
 const categories = [
-  {id:'display', label:'显示'}, {id:'graphics', label:'图形'}, {id:'audio', label:'音频'},
+  {id:'display', label:'显示'}, {id:'graphics', label:'图形'},
   {id:'input', label:'操作'}, {id:'game', label:'游戏'}, {id:'data', label:'数据与兼容'}, {id:'about', label:'关于'},
 ] as const;
 type Category = typeof categories[number]['id'];
@@ -35,13 +35,12 @@ export function MenuSettings({value, onChange, onWorlds, onCredits}: {
     <Tabs label="设置分类" orientation="vertical" options={categories} value={active} onChange={setActive}>
       <Panel title={categories.find(item => item.id === active)!.label}>
         {active === 'display' && <>{option('highContrast')}{option('reduceMotion')}</>}
-        {active === 'graphics' && <>{option('showRelief')}<p className="ww-setting-info">渲染质量预设 <span className="ww-state">尚未接通</span></p></>}
-        {active === 'audio' && <p className="ww-setting-info">音乐、音效和音量控制 <span className="ww-state">尚未接通</span></p>}
-        {active === 'input' && <><p className="ww-setting-info">Tab 移动焦点，Enter 或空格确认，Esc 关闭弹窗或返回上一层。</p><p className="ww-setting-info">自定义快捷键 <span className="ww-state">尚未接通</span></p></>}
-        {active === 'game' && <>{option('skipTitle')}<p className="ww-setting-info">模拟速度和规则预设 <span className="ww-state">尚未接通</span></p></>}
+        {active === 'graphics' && option('showRelief')}
+        {active === 'input' && <p className="ww-setting-info">Tab 移动焦点，Enter 或空格确认，Esc 关闭弹窗或返回上一层。</p>}
+        {active === 'game' && option('skipTitle')}
         {active === 'data' && <>
           <p className="ww-setting-info">{desktop ? '桌面端通过原生文件窗口读写世界文件。' : '浏览器用当前站点的本地存储保存目录，并通过文件选择和下载交换存档。'}</p>
-          <dl className="ww-facts"><dt>.planet.zip</dt><dd>当前地图工作区的世界包</dd><dt>旧版 JSON</dt><dd>通过「开始游戏 → 导入旧世界」读取</dd><dt>模拟存档</dt><dd><span className="ww-state">尚未接通</span></dd></dl>
+          <dl className="ww-facts"><dt>.planet.zip</dt><dd>当前地图工作区的世界包</dd><dt>旧版 JSON</dt><dd>通过「开始游戏 → 导入旧世界」读取</dd></dl>
           <Button onClick={onWorlds}>打开世界管理</Button>
         </>}
         {active === 'about' && <><p className="ww-setting-info">{product.name} · {product.chinese} · v{product.version}</p><Button onClick={onCredits}>查看制作信息</Button></>}

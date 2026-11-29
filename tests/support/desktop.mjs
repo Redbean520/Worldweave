@@ -1,7 +1,7 @@
 import {chromium, expect} from '@playwright/test';
 import {execFile, spawn} from 'node:child_process';
 import {once} from 'node:events';
-import {copyFile, mkdtemp} from 'node:fs/promises';
+import {constants, copyFile, mkdtemp, rm} from 'node:fs/promises';
 import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
 import {basename, join, resolve} from 'node:path';
@@ -19,12 +19,12 @@ export function desktopTestDirectory() {
 export async function launchDesktop(exe, cwd, profile = join(cwd, 'profile')) {
   const source = resolve(exe);
   const copy = join(cwd, basename(source));
-  await copyFile(source, copy);
   const listener = createServer();
   await new Promise(ready => listener.listen(0, '127.0.0.1', ready));
   const {port} = listener.address();
   await new Promise(done => listener.close(done));
   const endpoint = 'http://127.0.0.1:' + port;
+  await copyFile(source, copy, constants.COPYFILE_EXCL);
   const processHandle = spawn(copy, [], {cwd, windowsHide:true, stdio:'ignore', env:{
     ...process.env,
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=' + port,
@@ -43,6 +43,7 @@ export async function launchDesktop(exe, cwd, profile = join(cwd, 'profile')) {
         processHandle.kill();
         await closedProcess;
       }
+      await rm(copy, {force:true});
     }
   }
   try {

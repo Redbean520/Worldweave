@@ -1,5 +1,5 @@
 import {spawnSync} from 'node:child_process';
-import {copyFileSync, existsSync, mkdirSync, readFileSync} from 'node:fs';
+import {copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, rmdirSync} from 'node:fs';
 import {delimiter, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -24,8 +24,16 @@ if (result.error) throw result.error;
 if (result.status !== 0) process.exit(result.status ?? 1);
 
 const releaseRoot = resolve(root, process.env.WORLDWEAVE_RELEASE_DIR || '../releases');
-const folder = join(releaseRoot, 'windows', buildId);
+const folder = join(releaseRoot, 'windows', 'current');
 mkdirSync(folder, {recursive:true});
 const exe = join(folder, 'Worldweave.exe');
-copyFileSync(join(target, 'release', 'app.exe'), exe);
+const pending = mkdtempSync(join(folder, '.portable-'));
+const staged = join(pending, 'Worldweave.exe');
+try {
+  copyFileSync(join(target, 'release', 'app.exe'), staged);
+  renameSync(staged, exe);
+} finally {
+  rmSync(staged, {force:true});
+  rmdirSync(pending);
+}
 console.log(`构建号 ${buildId}\n${exe}`);
