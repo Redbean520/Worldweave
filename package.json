@@ -11,6 +11,7 @@
     "prebuild": "node scripts/build/map-inputs.mjs --check",
     "build": "tsc --noEmit && vite build",
     "test:maps": "node tests/e2e/check-planet-workspace.mjs && node tests/e2e/check-map-package.mjs && node tests/e2e/check-ui.mjs",
+    "test:launcher": "node tests/e2e/check-launcher.mjs",
     "test:desktop": "node tests/e2e/check-foundation.mjs",
     "test:native-files": "node tests/e2e/check-native.mjs",
     "test:profile": "node tests/e2e/check-profile-compat.mjs",

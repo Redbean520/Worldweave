@@ -2,6 +2,7 @@ import {chromium, expect} from '@playwright/test';
 import {mkdir, readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {imageWorld, naturalWorld, worldFile} from '../support/legacy-worlds.mjs';
+import {legacyButton} from '../support/launcher.mjs';
 
 const results = resolve('test-results', 'legacy-browser');
 await mkdir(results, {recursive:true});
@@ -18,7 +19,7 @@ try {
   });
   const button = name => page.getByRole('button', {name, exact:true});
   const mapCanvas = page.locator('.map-view canvas');
-  const status = page.locator('footer');
+  const status = page.locator('.ui-world-feedback[role=status]');
   const settled = () => expect(page.locator('.atlas-status')).toBeEmpty({timeout:45_000});
   const pixels = () => mapCanvas.evaluate(canvas => {
     const sample = document.createElement('canvas');
@@ -29,7 +30,8 @@ try {
   const changed = before => expect.poll(async () => await pixels() !== before, {timeout:25_000}).toBe(true);
 
   async function open(file) {
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'),button('读取世界').click()]);
+    const opener = await legacyButton(page);
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'),opener.click()]);
     await chooser.setFiles(file);
     await expect(status).toHaveText('世界已读取。',{timeout:90_000});
   }

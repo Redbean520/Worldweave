@@ -1,13 +1,11 @@
 import {expect} from '@playwright/test';
-import {execFile} from 'node:child_process';
 import {mkdir, readFile, realpath, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
-import {promisify} from 'node:util';
-import {desktopTestDirectory, launchDesktop} from '../support/desktop.mjs';
+import {chooseNativeFile, desktopTestDirectory, launchDesktop} from '../support/desktop.mjs';
 import {imageWorld, naturalWorld} from '../support/legacy-worlds.mjs';
+import {legacyButton} from '../support/launcher.mjs';
 
-const run = promisify(execFile);
 const temporaryRoot = await realpath(tmpdir());
 const temporary = await realpath(await desktopTestDirectory());
 const results = resolve('test-results', 'legacy-native');
@@ -25,17 +23,16 @@ try {
     if (message.type() === 'error' || message.text().includes('WebGL2 初始化失败')) errors.push(message.text());
   });
   const button = name => page.getByRole('button',{name,exact:true});
-  const status = page.locator('footer');
+  const status = page.locator('.ui-world-feedback[role=status]');
   const map = page.locator('.map-view canvas');
 
   async function open(file) {
-    await button('读取世界').click();
+    await (await legacyButton(page)).click();
     await pickFile(file);
     await expect(status).toHaveText('世界已读取。',{timeout:90_000});
   }
   async function pickFile(file) {
-    await run('pwsh.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File','tests/support/fill-dialog.ps1',
-      '-FilePath',file,'-ProcessId',String(pid)],{windowsHide:true});
+    await chooseNativeFile(pid,file);
   }
   async function openWorld(world) {
     await writeFile(old, JSON.stringify(world));

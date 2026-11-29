@@ -1,5 +1,6 @@
 import {expect} from '@playwright/test';
 import {desktopTestDirectory, launchDesktop} from '../support/desktop.mjs';
+import {createScreen, openListedWorld, worldsScreen} from '../support/launcher.mjs';
 
 const [previousExe, newExe] = process.argv.slice(2);
 if (!previousExe || !newExe) throw new Error('用法：npm run test:profile -- <WorldAtelier.exe> <Worldweave.exe>');
@@ -20,8 +21,8 @@ async function launch(exe) {
 }
 
 async function createSource(page, name) {
-  await page.getByRole('button',{name:'创建世界',exact:true}).click();
-  await page.getByRole('button',{name,exact:true}).click();
+  await createScreen(page);
+  await page.getByRole('button',{name:name === '程序生成' ? /^(程序生成|自然生成)$/ : name,exact:true}).click();
   return workspace(page);
 }
 
@@ -33,7 +34,8 @@ async function summary(frame) {
 }
 
 async function openExisting(page) {
-  await page.getByRole('button',{name:'打开地图：' + worldName,exact:true}).click();
+  await worldsScreen(page);
+  await openListedWorld(page, worldName);
   const frame = workspace(page);
   await expect(frame.locator('#worldName')).toHaveText(worldName,{timeout:120_000});
   expect(await summary(frame)).toEqual(oldSummary);
@@ -68,6 +70,8 @@ try {
   await frame.locator('[data-atlas-action=back]').click();
   frame = await createSource(page, '空白手绘');
   await frame.locator('#wizWorldName').fill('新版新增草稿');
+  await frame.locator('#wizNext').click();
+  await expect(frame.locator('#wizTitle')).toHaveText('生成确认');
   await frame.locator('#wizNext').click();
   await expect(frame.locator('#edOverlay')).toBeVisible();
   await frame.locator('[data-atlas-action=save]').click();

@@ -1,5 +1,7 @@
 # Worldweave｜技术架构
 
+当前 React 主界面、地图目录桥接和本机设置见 [主界面架构](launcher.md)。
+
 当前工程边界与地图接口见 [WF-000 审计](../audits/PROJECT_AUDIT.md)。下文描述目标模拟架构，实际文件布局以 [WF-001 迁移方案](../tasks/WF-001-baseline.md) 及后续评审结果为准。
 
 ## 已确认原则

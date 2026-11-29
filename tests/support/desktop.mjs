@@ -1,10 +1,16 @@
 import {chromium, expect} from '@playwright/test';
-import {spawn} from 'node:child_process';
+import {execFile, spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {copyFile, mkdtemp} from 'node:fs/promises';
 import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
 import {basename, join, resolve} from 'node:path';
+import {promisify} from 'node:util';
+
+export async function chooseNativeFile(pid, filename) {
+  await promisify(execFile)('pwsh.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File','tests/support/fill-dialog.ps1',
+    '-FilePath',filename,'-ProcessId',String(pid)],{windowsHide:true});
+}
 
 export function desktopTestDirectory() {
   return mkdtemp(join(tmpdir(), 'worldweave-desktop-check-'));
@@ -50,8 +56,9 @@ export async function launchDesktop(exe, cwd, profile = join(cwd, 'profile')) {
     await expect.poll(() => context.pages().some(isApp), {timeout:25_000}).toBe(true);
     const page = context.pages().find(isApp);
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.getByRole('button', {name:'读取世界', exact:true})).toBeVisible();
-    return {page, context, pid:processHandle.pid, close};
+    await expect(page.getByRole('button', {name:/^(读取世界|进入游戏|开始游戏)$/}).first()).toBeVisible();
+    const exited = () => processHandle.exitCode !== null || processHandle.signalCode !== null;
+    return {page, context, pid:processHandle.pid, close, exited};
   } catch (error) {
     await close();
     throw error;

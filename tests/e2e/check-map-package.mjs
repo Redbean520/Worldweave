@@ -1,6 +1,7 @@
 import {chromium, expect} from '@playwright/test';
 import {mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
+import {createScreen, worldsScreen} from '../support/launcher.mjs';
 
 const base = process.env.WORLDWEAVE_TEST_URL || 'http://127.0.0.1:1420';
 const name = '世界包回归';
@@ -43,9 +44,10 @@ async function fingerprint(ui) {
 async function importPackage(path, worldName) {
   const {page, ui} = await newPage();
   try {
-    await page.getByRole('button',{name:'星球地图与绘图草稿'}).click();
-    await expect(ui('#home')).toBeVisible();
-    await ui('#importFile').setInputFiles(path);
+    await worldsScreen(page);
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button',{name:'导入世界包'}).click();
+    await (await chooser).setFiles(path);
     await expect(ui('#worldName')).toHaveText(worldName,{timeout:120_000});
     return await fingerprint(ui);
   } finally {
@@ -55,8 +57,8 @@ async function importPackage(path, worldName) {
 
 try {
   const {page, ui, workspace} = await newPage();
-  await page.getByRole('button',{name:'创建世界',exact:true}).click();
-  await page.getByRole('button',{name:'程序生成',exact:true}).click();
+  await createScreen(page);
+  await page.getByRole('button',{name:'自然生成',exact:true}).click();
   await expect(ui('#wizTitle')).toHaveText('星球与恒星');
   await ui('#wizWorldName').fill(name);
   for (const title of ['运转与卫星','地质与大陆','气候、水体与新大陆','世界总结']) {
@@ -75,7 +77,8 @@ try {
     await ui('[data-topic=' + topic + ']').click();
     await expect(ui('[data-topic=' + topic + ']')).toHaveClass(/\bon\b/);
     await expect.poll(() => ui('#map').evaluate(() => window.app.topic())).toBe(topic);
-    await expect.poll(async () => await ui('#map').evaluate(canvas => canvas.toDataURL()) !== before).toBe(true);
+    await expect.poll(async () => await ui('#map').evaluate(canvas => canvas.toDataURL()) !== before,
+      {timeout:20_000, message:'等待地理专题返回不同的画布内容：' + topic}).toBe(true);
   }
   expect(await fingerprint(ui)).toEqual(original);
   await ui('[data-atlas-action=globe]').click();

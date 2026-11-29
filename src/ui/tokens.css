@@ -1,0 +1,45 @@
+.ui-desktop {
+  --ui-surface: #fcfbf6;
+  --ui-canvas: #eeeee4;
+  --ui-ink: #20362d;
+  --ui-muted: #52645a;
+  --ui-line: #d8ded1;
+  --ui-accent: #245747;
+  --ui-accent-hover: #173e32;
+  --ui-soft: #e9f0e5;
+  --ui-error: #8c3934;
+  --ui-focus: #286d59;
+  --ui-radius: 8px;
+  --ui-gap: 16px;
+}
+
+.ui-theme-dark {
+  --ui-surface: #152022;
+  --ui-canvas: #0c1418;
+  --ui-ink: #eee9db;
+  --ui-muted: #acb6b2;
+  --ui-line: #40504d;
+  --ui-accent: #bda878;
+  --ui-accent-hover: #d4c092;
+  --ui-accent-ink: #152022;
+  --ui-soft: #233334;
+  --ui-input: #121b1e;
+  --ui-error: #f6ad9e;
+  --ui-error-surface: #302324;
+  --ui-focus: #f4d496;
+  --ui-radius: 8px;
+  --ui-gap: 16px;
+  --ui-font: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --ui-display: Georgia, "Times New Roman", "Noto Serif CJK SC", SimSun, serif;
+  --ui-size: 15px;
+  --ui-shadow: 0 16px 50px #0007;
+  --ui-scrim: #091013ca;
+  --ui-layer-ui: 1;
+  color-scheme: dark;
+}
+
+.ww-launcher[data-contrast="high"] {
+  --ui-muted: #e2e7df;
+  --ui-line: #80908a;
+  --ui-focus: #ffe2a7;
+}

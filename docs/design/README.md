@@ -1,6 +1,6 @@
 # Worldweave｜设计与实施文档
 
-**Worldweave** 是一款开放式世界战略与文明模拟游戏。项目标识符为 `worldweave`，中文暂定“世衍”，原开发代号为 WorldForge。WF 任务编号继续沿用。
+**Worldweave** 是一款开放式世界战略与文明模拟游戏。项目标识符为 `worldweave`，中文为“世衍”，原开发代号为 WorldForge。WF 任务编号继续沿用。
 
 本目录是现行设计基线。源码、运行与构建入口见 [Worldweave](../../README.md)。历史品牌、第三方引擎及存档标识的处置见 [WF-001](../tasks/WF-001-baseline.md)。
 
@@ -14,5 +14,6 @@
 7. [决策](../decisions) 记录已确认、冲突与未定事项。
 8. [WF-001](../tasks/WF-001-baseline.md) 记录分阶段执行方案与验收门槛。
 9. [工程审计](../audits/PROJECT_AUDIT.md) 记录已接受的 WF-000 结论及 WF-001A 实测。
+10. [主界面设计](MAIN_MENU.md) 记录现行页面关系、令牌、组件和设置状态。
 
 独立 RTS 战术场景已取消。保留现有自然地图和旧 JSON 兼容。后续玩法以各任务的实际授权为准。

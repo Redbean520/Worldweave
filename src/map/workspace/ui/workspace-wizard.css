@@ -322,3 +322,10 @@ body[data-atlas-mode] #wizard .atelier-wizard-actions .btn {
     padding-inline: 6px;
   }
 }
+.atlas-creation-steps { display:flex; flex-wrap:wrap; gap:6px 16px; padding:6px 16px; margin:0; list-style:none; font-size:12px; color:var(--atlas-dim); border-bottom:1px solid var(--atlas-rule); }
+.atlas-creation-steps [aria-current=step] { color:var(--atlas-green); font-weight:700; }
+.atlas-review { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:7px 15px; margin:8px 0 16px; }
+.atlas-review dt { color:var(--atlas-dim); }
+.atlas-review dd { margin:0; overflow-wrap:anywhere; white-space:pre-wrap; }
+.atlas-intro { display:grid; gap:4px; margin:10px 0; }
+.atlas-intro textarea { width:100%; min-height:64px; resize:vertical; font:inherit; border:1px solid var(--atlas-rule); border-radius:7px; padding:7px; color:var(--atlas-ink); background:var(--atlas-paper); }

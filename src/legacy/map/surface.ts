@@ -1,5 +1,3 @@
-import {MAX_EMBEDDED_MAP_LENGTH} from '../world/world';
-
 const width = 256;
 const height = 128;
 
@@ -41,38 +39,4 @@ export function randomSurface(seed: number, land: number) {
   });
   ctx.putImageData(pixels, 0, 0);
   return canvas;
-}
-
-
-export async function importSurface(file: File) {
-  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 12_000_000) {
-    throw new Error('请选择 12 MB 以内的 PNG、JPEG 或 WebP 地图。');
-  }
-  const bitmap = await createImageBitmap(file);
-  try {
-    if (Math.max(bitmap.width, bitmap.height) <= 4096) {
-      return await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error('无法读取地图图片。'));
-        reader.readAsDataURL(file);
-      });
-    }
-    let scale = 4096 / Math.max(bitmap.width, bitmap.height);
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d')!;
-    for (;;) {
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      const png = canvas.toDataURL('image/png');
-      if (png.length <= MAX_EMBEDDED_MAP_LENGTH) return png;
-      const webp = canvas.toDataURL('image/webp', 0.95);
-      if (webp.length <= MAX_EMBEDDED_MAP_LENGTH) return webp;
-      scale *= 0.75;
-    }
-  } finally {
-    bitmap.close();
-  }
 }

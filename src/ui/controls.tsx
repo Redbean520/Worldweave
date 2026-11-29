@@ -27,8 +27,9 @@ export function Field({label, hint, error, children}: {
   </div>;
 }
 
-export function Tabs<T extends string>({label, options, value, onChange, children}: {
+export function Tabs<T extends string>({label, options, value, onChange, children, orientation = 'horizontal'}: {
   label: string;
+  orientation?: 'horizontal' | 'vertical';
   options: ReadonlyArray<{id: T; label: string}>;
   value: T;
   onChange: (id: T) => void;
@@ -39,8 +40,8 @@ export function Tabs<T extends string>({label, options, value, onChange, childre
 
   function keyboard(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const last = options.length - 1;
-    const next = event.key === 'ArrowRight' ? (index + 1) % options.length :
-      event.key === 'ArrowLeft' ? (index + last) % options.length :
+    const next = event.key === (orientation === 'vertical' ? 'ArrowDown' : 'ArrowRight') ? (index + 1) % options.length :
+      event.key === (orientation === 'vertical' ? 'ArrowUp' : 'ArrowLeft') ? (index + last) % options.length :
         event.key === 'Home' ? 0 : event.key === 'End' ? last : undefined;
     if (next === undefined) return;
     event.preventDefault();
@@ -49,7 +50,7 @@ export function Tabs<T extends string>({label, options, value, onChange, childre
   }
 
   return <>
-    <div ref={tabs} role="tablist" aria-label={label} className="ui-tabs">
+    <div ref={tabs} role="tablist" aria-label={label} aria-orientation={orientation} className="ui-tabs">
       {options.map((option, index) => <button key={option.id} type="button" role="tab" id={`${id}-${option.id}`}
         aria-selected={value === option.id} aria-controls={`${id}-panel`} tabIndex={value === option.id ? 0 : -1}
         onClick={() => onChange(option.id)} onKeyDown={event => keyboard(event, index)}>{option.label}</button>)}

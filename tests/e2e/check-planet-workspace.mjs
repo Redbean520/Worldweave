@@ -1,5 +1,6 @@
 import {chromium, expect} from '@playwright/test';
 import {fileURLToPath} from 'node:url';
+import {createScreen, legacyButton, openListedWorld, worldsScreen} from '../support/launcher.mjs';
 
 const browser = await chromium.launch({channel:'msedge', headless:true, args:['--enable-unsafe-swiftshader']});
 const page = await browser.newPage({viewport:{width:1360, height:850}});
@@ -29,7 +30,7 @@ async function assertDock(sidebar) {
 
 async function start() {
   await page.goto(base);
-  await page.getByRole('button', {name:'创建世界', exact:true}).click();
+  await createScreen(page);
   await expect(sources).toBeFocused();
 }
 
@@ -47,13 +48,14 @@ async function generateFromWizard(seed) {
 
 async function reopen(name) {
   await page.reload();
-  await page.getByRole('button', {name:`打开地图：${name}`, exact:true}).click();
+  await worldsScreen(page);
+  await openListedWorld(page, name);
   return assertMap(name);
 }
 
 async function prepareUpload(name, outline) {
   await start();
-  await chooseSource('导入图片', '上传世界地图');
+  await chooseSource('图片导入', '上传世界地图');
   await ui('#wizWorldName').fill(name);
   const encoded = await page.evaluate(outline => {
     const canvas = document.createElement('canvas');
@@ -104,28 +106,30 @@ async function assertMap(name) {
 try {
   if (!process.argv.includes('--hand-drawn')) {
     await start();
-    await expect(page.locator('.planet-workspace')).toHaveCount(0);
+    await expect(page.locator('.planet-workspace')).toBeHidden();
     for (const [name, title] of [
-      ['程序生成', '星球与恒星'], ['导入图片', '上传世界地图'], ['空白手绘', '选择世界大小'],
+      ['自然生成', '星球与恒星'], ['图片导入', '上传世界地图'], ['空白手绘', '选择世界大小'],
     ]) {
       await chooseSource(name, title);
       await ui('#wizPrev').click();
       await expect(sources).toBeFocused();
       await expect(page.locator('.planet-workspace')).toBeHidden();
     }
-    await page.getByRole('button', {name:'返回我的世界', exact:true}).click();
-    await expect(page.getByRole('button', {name:'创建世界', exact:true})).toBeFocused();
+    await page.getByRole('button', {name:'返回', exact:true}).click();
+    await expect(page.getByRole('heading', {name:'开始游戏', exact:true})).toBeFocused();
+    await page.getByRole('button', {name:'返回', exact:true}).click();
+    await worldsScreen(page);
     await page.getByRole('button', {name:'星球地图与绘图草稿'}).click();
     await ui('#homeCreate').click();
     await expect(sources).toBeFocused();
-    await chooseSource('程序生成', '星球与恒星');
+    await chooseSource('自然生成', '星球与恒星');
     await ui('#wizWorldName').fill('原版生成验收');
     await generateFromWizard(424242);
     const first = await assertMap('原版生成验收');
     expect(first.rivers).toBe(1872);
     console.log('Procedural map saved', first);
     await ui('[data-atlas-action=back]').click();
-    await page.getByRole('button', {name:'打开地图：原版生成验收', exact:true}).click();
+    await openListedWorld(page, '原版生成验收');
     expect(await assertMap('原版生成验收')).toEqual(first);
     expect(await reopen('原版生成验收')).toEqual(first);
     console.log('Procedural map reopened with the same river count');
@@ -134,6 +138,9 @@ try {
     await upload('灰度高度验收', false, 424244);
     await prepareUpload('导入后直接编辑', true);
     await ui('[data-geography-only]').check();
+    await expect(ui('#wizNext')).toHaveText('查看生成确认');
+    await ui('#wizNext').click();
+    await expect(ui('#wizTitle')).toHaveText('生成确认');
     await expect(ui('#wizNext')).toHaveText('进入编辑');
     await ui('#wizNext').click();
     await expect(ui('#edOverlay')).toBeVisible({timeout:120_000});
@@ -143,6 +150,8 @@ try {
   await start();
   await chooseSource('空白手绘', '选择世界大小');
   await ui('#wizWorldName').fill('手绘地图验收');
+  await ui('#wizNext').click();
+  await expect(ui('#wizTitle')).toHaveText('生成确认');
   await ui('#wizNext').click();
   await expect(ui('[data-act=apply]')).toHaveText('生成自然地图');
   await assertDock('#edPanel');
@@ -180,8 +189,9 @@ try {
   console.log('Hand-drawn map reopened for editing');
 
   await page.goto(base);
+  const oldEntry = await legacyButton(page);
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', {name:'读取世界', exact:true}).click();
+  await oldEntry.click();
   await (await chooser).setFiles(fileURLToPath(new URL('../fixtures/world.json', import.meta.url)));
   await expect(page.getByRole('heading', {name:'桌面验证世界'})).toBeVisible();
   console.log('Legacy JSON save reopened');

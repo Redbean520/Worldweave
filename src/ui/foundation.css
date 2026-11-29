@@ -1,16 +1,4 @@
 .ui-desktop {
-  --ui-surface: #fcfbf6;
-  --ui-canvas: #eeeee4;
-  --ui-ink: #20362d;
-  --ui-muted: #52645a;
-  --ui-line: #d8ded1;
-  --ui-accent: #245747;
-  --ui-accent-hover: #173e32;
-  --ui-soft: #e9f0e5;
-  --ui-error: #8c3934;
-  --ui-focus: #286d59;
-  --ui-radius: 8px;
-  --ui-gap: 16px;
   height: 100dvh;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -51,13 +39,13 @@
 .ui-field label { font-weight: 650; }
 .ui-field small { color: var(--ui-muted); }
 .ui-field small.ui-error-text { color: var(--ui-error); }
-.ui-field :is(input, select) { width: 100%; min-height: 40px; padding: 7px 10px; border: 1px solid #b9c6b8; border-radius: 6px; background: #fff; color: var(--ui-ink); }
+.ui-field :is(input, select, textarea) { width: 100%; min-height: 40px; padding: 7px 10px; border: 1px solid var(--ui-line, #b9c6b8); border-radius: 6px; background: var(--ui-input, #fff); color: var(--ui-ink); font: inherit; }
 .ui-field [aria-invalid] { border-color: var(--ui-error); }
 .ui-checkbox { display: flex; align-items: center; gap: 7px; }
 .ui-checkbox input { flex: none; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--ui-accent); }
-.ui-button { min-height: 38px; padding: 7px 12px; border: 1px solid #b6c6b8; border-radius: 6px; color: var(--ui-ink); background: var(--ui-surface); font-weight: 600; }
+.ui-button { min-height: 38px; padding: 7px 12px; border: 1px solid var(--ui-line, #b6c6b8); border-radius: 6px; color: var(--ui-ink); background: var(--ui-surface); font-weight: 600; font-family: inherit; }
 .ui-button:hover { background: var(--ui-soft); }
-.ui-button-primary { color: #fff; border-color: var(--ui-accent); background: var(--ui-accent); }
+.ui-button-primary { color: var(--ui-accent-ink, #fff); border-color: var(--ui-accent); background: var(--ui-accent); }
 .ui-button-primary:hover { background: var(--ui-accent-hover); }
 .ui-button-quiet { background: transparent; border-color: transparent; }
 .ui-button:disabled { opacity: .55; cursor: default; }
@@ -67,17 +55,17 @@
 .ui-tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 4px 4px 0 0; background: transparent; color: var(--ui-muted); }
 .ui-tabs button:hover { background: var(--ui-soft); }
 .ui-tabs button[aria-selected=true] { color: var(--ui-accent); border-bottom-color: var(--ui-accent); font-weight: 700; }
-.ui-notice { display: flex; align-items: flex-start; gap: 9px; min-height: 72px; padding: 10px; border: 1px solid var(--ui-line); border-radius: 6px; background: #f1f3eb; }
+.ui-notice { display: flex; align-items: flex-start; gap: 9px; min-height: 72px; padding: 10px; border: 1px solid var(--ui-line); border-radius: 6px; background: var(--ui-soft, #f1f3eb); }
 .ui-notice p { margin-top: 3px; color: var(--ui-muted); }
 .ui-notice-success { border-color: #c4d9c6; background: var(--ui-soft); }
-.ui-notice-error { border-color: #e0bfba; color: var(--ui-error); background: #faf0ed; }
+.ui-notice-error { border-color: var(--ui-error); color: var(--ui-error); background: var(--ui-error-surface, #faf0ed); }
 .ui-notice-error p { color: var(--ui-error); }
 .ui-notice-icon { display: grid; place-items: center; width: 20px; height: 20px; flex: none; color: inherit; font-weight: 700; }
 .ui-notice-loading .ui-notice-icon { width: 17px; height: 17px; margin: 2px; border: 2px solid #afc7b8; border-top-color: var(--ui-accent); border-radius: 50%; animation: ui-spin .8s linear infinite; }
 @keyframes ui-spin { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion:reduce) { .ui-notice-loading .ui-notice-icon { animation: none; } }
-.ui-dialog { width: min(420px, calc(100% - 32px)); padding: 0; border: 1px solid var(--ui-line); border-radius: 12px; background: var(--ui-surface); color: var(--ui-ink); box-shadow: 0 14px 45px #243c302e; }
-.ui-dialog::backdrop { background: #233b3470; }
+.ui-dialog { width: min(440px, calc(100% - 32px)); padding: 0; border: 1px solid var(--ui-line); border-radius: 12px; background: var(--ui-surface); color: var(--ui-ink); box-shadow: var(--ui-shadow, 0 14px 45px #243c302e); }
+.ui-dialog::backdrop { background: var(--ui-scrim, #233b3470); }
 .ui-dialog-heading { display: flex; align-items: center; justify-content: space-between; padding: 10px 15px 10px 18px; border-bottom: 1px solid var(--ui-line); }
 .ui-dialog-body, .ui-dialog-actions { padding: 15px 18px; }
 .ui-dialog-actions { justify-content: flex-end; border-top: 1px solid var(--ui-line); }

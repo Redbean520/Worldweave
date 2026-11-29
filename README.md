@@ -1,6 +1,6 @@
 # Worldweave · 世衍
 
-Worldweave 是一款开放式世界战略与文明模拟游戏。项目标识符为 `worldweave`，中文名暂定“世衍”。当前可用版本提供自然地图创作工作台，包括程序生成、图片导入、手绘、图层、地球仪、世界目录及旧版 JSON 读取。
+Worldweave 是一款开放式世界战略与文明模拟游戏。项目标识符为 `worldweave`，中文名为“世衍”。当前版本从正式标题页进入主菜单，提供世界管理、设置、制作信息及自然地图工作台。地图支持自然生成、图片导入、手绘、图层、地球仪、世界包及旧 JSON 读取。
 
 工程采用 TypeScript、React、Vite 和 Tauri 2。主地图通过同源 iframe 和 JavaScript Worker 接入星球推演 1.5.1。旧地图用独立 Worker、Three.js 和兼容 JSON 格式。
 
@@ -27,8 +27,10 @@ npm run dev
 ```powershell
 npm test
 npm run build
+npm run test:launcher                     # 需先启动开发服务或生产预览
 npm run test:maps                         # 需先启动开发服务或生产预览
 npm run desktop:portable
+npm run test:launcher -- --exe "<Worldweave.exe>"
 npm run test:desktop -- --exe "<Worldweave.exe>" --world
 npm run test:native-files -- "<Worldweave.exe>"
 npm run test:profile -- "<旧版 EXE>" "<Worldweave.exe>"
@@ -38,4 +40,4 @@ npm run test:profile -- "<旧版 EXE>" "<Worldweave.exe>"
 
 ## 项目文档
 
-[协作规范](AGENTS.md) · [项目上下文](PROJECT_CONTEXT.md) · [实时状态](STATUS.md) · [当前交接](HANDOFF.md) · [设计入口](docs/design/README.md) · [架构](docs/architecture/overview.md)
+[协作规范](AGENTS.md) · [项目上下文](PROJECT_CONTEXT.md) · [实时状态](STATUS.md) · [当前交接](HANDOFF.md) · [设计入口](docs/design/README.md) · [主界面](docs/design/MAIN_MENU.md) · [架构](docs/architecture/overview.md)

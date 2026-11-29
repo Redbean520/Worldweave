@@ -15,6 +15,7 @@ export function stagePlanetWorkspace(command) {
   writeFileSync(resolve(target, 'engine/atelier-workspace.css'), ui('workspace.css'));
   writeFileSync(resolve(target, 'engine/atelier-wizard.css'), ui('workspace-wizard.css'));
   writeFileSync(resolve(target, 'engine/atelier-workspace.js'), ui('workspace.js'));
+  writeFileSync(resolve(target, 'engine/atelier-command.js'), ui('workspace-command.js'));
 
   function patch(path, changes) {
     const filename = resolve(target, 'engine', path);
@@ -39,6 +40,7 @@ export function stagePlanetWorkspace(command) {
     ['<script src="../app/engine-bridge.js?v=150-20261120alpine2"></script>', ''],
     [originalHeader, ui('workspace-header.html').trim()],
     [originalWizard, ui('workspace-wizard.html').trim()],
+    ['<script src="app/main.js?build=151-20261121"></script>', '<script src="atelier-command.js"></script>\n  <script src="app/main.js?build=151-20261121"></script>'],
     ['<div id="tip" class="tip" hidden></div>', `<div id="tip" class="tip" hidden></div>\n    ${ui('workspace-preview.html').trim()}`],
     ['编辑地图<small>切到哪张图就改哪张：地形、国家、省份、文化、城市、道路</small>', '编辑地图<small>绘制轮廓、地形与湖泊</small>'],
     ['</head>', '<link rel="stylesheet" href="atelier-natural.css">\n<link rel="stylesheet" href="atelier-workspace.css">\n<link rel="stylesheet" href="atelier-wizard.css">\n</head>'],
@@ -55,13 +57,16 @@ export function stagePlanetWorkspace(command) {
   patch('app/wizard.js', [
     [originalSources, `        ? ${JSON.stringify(ui('workspace-sources.html').trim())}`],
     ['const { Q, PAGES } = G.Config;', 'const { Q } = G.Config;\n  const PAGES = G.Config.PAGES.filter(step => !step.military);'],
-    ['let blankState, geographyOnly = false;', 'let blankState, geographyOnly = false, sourceInWorkbench = false;'],
+    ['let blankState, geographyOnly = false;', "let blankState, geographyOnly = false, sourceInWorkbench = false, quickReview = false, intro = '';"],
     ['function open(state, done, closable, resume) {', 'function open(state, done, closable, resume, source) {'],
     ["    $('wizard').hidden = false;\n    draw();", `    $('wizard').hidden = false;
     sourceInWorkbench = !!source;
+    quickReview = false;
+    intro = '';
     if (source) chooseSource(source);
     else draw();`],
     ['  function optBtn(st, q, o, i) {', `  function chooseSource(source) {
+    quickReview = false;
     if (source === 'blank') {
       blankState ||= G.Config.defaults();
       page = BLANK_SIZE;
@@ -81,6 +86,27 @@ export function stagePlanetWorkspace(command) {
     return true;
   }
 
+  function meta(source) { return {source, description:intro.trim()}; }
+  function seedField(state) {
+    return '<label>种子 <input class="seedin" type="number" data-f="seed" required min="-2147483648" max="2147483647" step="1" value="' + state.seed + '"></label>';
+  }
+  function introField() {
+    return '<div class="atlas-intro"><label for="atelier-intro">世界简介</label><textarea id="atelier-intro" maxlength="400" aria-describedby="atelier-intro-help">' + esc(intro) + '</textarea><small id="atelier-intro-help">仅保存在本机目录与草稿关联中。</small></div>';
+  }
+  function recap(state, source) {
+    const grid = G.Config.gridOf(state);
+    const scale = state.custom?.radius?.on ? state.custom.radius.v.radiusKm : state.a.radius;
+    return '<dl class="atlas-review"><dt>名称</dt><dd>' + esc(chosenName() || '按世界默认命名') +
+      '</dd><dt>来源</dt><dd>' + source + '</dd><dt>规模</dt><dd>' + esc(String(scale)) + ' km · ' + grid.W + ' × ' + grid.H +
+      ' 格</dd>' + (quickReview ? '<dt>种子</dt><dd>' + state.seed + '</dd>' : '') +
+      (intro.trim() ? '<dt>简介</dt><dd>' + esc(intro.trim()) + '</dd>' : '') + '</dl>';
+  }
+  function startDraft(settings, name, geography, source) {
+    G.Studio.blank(settings, name, geography);
+    const doc = G.Studio._doc();
+    if (doc) G.AtelierWorkspace.annotate('draft:' + doc.id, meta(source));
+  }
+
   function optBtn(st, q, o, i) {`],
     [`        if (source.dataset.worldSource === 'blank') {
           blankState ||= G.Config.defaults(); page = BLANK_SIZE;
@@ -93,6 +119,7 @@ export function stagePlanetWorkspace(command) {
         chooseSource(source.dataset.worldSource);
         return;`],
     [`$('wizPrev').addEventListener('click', () => { page = page > 0 ? page - 1 : page === 0 && mapMode ? -1 : -2; draw(); $('wizBody').scrollTop = 0; });`, `$('wizPrev').addEventListener('click', () => {
+      if (quickReview) { quickReview = false; draw(); return; }
       const previous = page > 0 ? page - 1 : page === 0 && mapMode ? -1 : -2;
       if (previous === -2 && returnToSources()) return;
       page = previous; draw(); $('wizBody').scrollTop = 0;
@@ -100,7 +127,21 @@ export function stagePlanetWorkspace(command) {
     ["$('wizClose').addEventListener('click', () => { close();", "$('wizClose').addEventListener('click', () => { if (returnToSources()) return; close();"],
     ['G.Wizard = { open, close, editCivilization };', 'G.Wizard = { open, close, editCivilization, returnToSources };'],
     ["    const sourceStep = page < 0;", `    const sourceStep = page < 0;
-    $('wizard').dataset.source = page === BLANK_SIZE ? 'blank' : mapMode ? 'upload' : page === -2 ? 'choice' : 'procedural';`],
+    $('wizard').dataset.source = page === BLANK_SIZE ? 'blank' : mapMode ? 'upload' : page === -2 ? 'choice' : 'procedural';
+    const stage = quickReview || PAGES[page]?.final ? 'confirm' : 'parameters';
+    for (const step of $('wizard').querySelectorAll('[data-creation-step]')) {
+      if (step.dataset.creationStep === stage) step.setAttribute('aria-current','step');
+      else step.removeAttribute('aria-current');
+    }
+    if (quickReview) {
+      $('wizTitle').textContent = '生成确认';
+      $('wizSub').textContent = '确认世界设置后进入地形编辑';
+      $('wizSteps').innerHTML = '';
+      $('wizBody').innerHTML = recap(page === BLANK_SIZE ? blankState : st, page === BLANK_SIZE ? '空白手绘' : '图片导入 · 直接编辑') + '<p data-map-message role="status"></p>';
+      $('wizPrev').textContent = '返回修改';
+      $('wizNext').textContent = page === BLANK_SIZE ? '开始绘制' : '进入编辑';
+      return;
+    }`],
     ["page <= 0 ? '返回选择' : '上一步'", "page === 0 && mapMode ? '返回图片' : page <= 0 ? '返回选择' : '上一步'"],
     ["'确定星球半径和网格后，从空白海洋开始绘制。'", "'空白手绘'"],
     ["'上传图片后，可以继续设置世界，也可以直接编辑。'", "'导入图片'"],
@@ -127,9 +168,37 @@ export function stagePlanetWorkspace(command) {
         return;
       }`],
     ['仅导入地理</label>', '导入后直接进入地形编辑</label>'],
-    ['进入空世界', '开始绘制'],
+    ['进入空世界', '查看生成确认'],
+    ["      $('wizNext').textContent = geographyOnly ? '进入编辑' : '继续设置世界';\n      return;\n    }\n    const P", "      $('wizNext').textContent = geographyOnly ? '查看生成确认' : '继续设置世界';\n      return;\n    }\n    const P"],
+    ["        geographyOnly = e.target.checked;\n        $('wizNext').textContent = geographyOnly ? '进入编辑' : '继续设置世界';", "        geographyOnly = e.target.checked;\n        $('wizNext').textContent = geographyOnly ? '查看生成确认' : '继续设置世界';"],
+    ["      $('wizBody').innerHTML = nameBlock() +", "      $('wizBody').innerHTML = nameBlock() + seedField(blankState) + introField() +"],
+    [': nameBlock() + `<div class="extra"><label><input type="checkbox"', ': nameBlock() + seedField(st) + introField() + `<div class="extra"><label><input type="checkbox"'],
+    ["    let html = (page === 0 && !mapMode ? nameBlock() : '') + questions(st, P);", `    let html = (page === 0 ? nameBlock() + seedField(st) + introField() : '') + questions(st, P);
+    if (page === 0) html += '<button type="button" class="btn ghost" data-act="atelier-review">查看生成确认</button>';
+    if (P.final) html = recap(st, mapMode ? '图片导入' : '自然生成') + html;`],
+    ["    $('wizBody').addEventListener('input', e => { if (e.target.matches('[data-wname]')) st.worldName = e.target.value; });", `    $('wizBody').addEventListener('input', e => {
+      if (e.target.matches('[data-wname]')) st.worldName = e.target.value;
+      if (e.target.id === 'atelier-intro') intro = e.target.value;
+    });`],
+    ["      const jump = e.target.closest('.summary [data-p]');", `      if (e.target.closest('[data-act=atelier-review]')) {
+        const seed = $('wizBody').querySelector('.seedin');
+        if (seed && !seed.reportValidity()) return;
+        page = PAGES.length - 1; draw(); $('wizBody').scrollTop = 0; return;
+      }
+      const jump = e.target.closest('.summary [data-p]');`],
+    ["      if (page === BLANK_SIZE) { const name = chosenName(); close(); G.Studio.blank(blankState, name); return; }", `      const seed = $('wizBody').querySelector('.seedin');
+      if (seed && !seed.reportValidity()) return;
+      if (page === BLANK_SIZE) {
+        if (!quickReview) { quickReview = true; draw(); return; }
+        const name = chosenName(); close(); startDraft(blankState, name, undefined, 'blank'); return;
+      }`],
+    ["        if (geographyOnly) {\n          const current", "        if (geographyOnly) {\n          if (!quickReview) { quickReview = true; draw(); return; }\n          const current"],
+    ["            G.Studio.blank(settings, name, data);", "            startDraft(settings, name, data, 'upload');"],
+    ["close(); onDone && onDone(current);", "close(); onDone && onDone(current, meta(mapMode ? 'upload' : 'procedural'));"],
     ['按生成设置推演海陆与地形', '按生成设置计算海陆与地形'],
     ['<em>⚙</em>推演参数', '生成参数'],
+    ['<label>种子 <input class="seedin" style="width:130px" data-f="seed" value="${st.seed}"></label>', '${seedField(st)}'],
+    ["P.final ? '开始推演' : page === PAGES.length - 2", "P.final ? '开始推演' : page === 0 ? '高级设置' : page === PAGES.length - 2"],
     ['<em>▧</em>地图来源', '地图来源'],
     ['<em>≈</em>世界总结 <small class="trend-sub">这些选择叠加出的整体倾向</small>', '自然地理概览'],
     ['      <section><h6>文明格局</h6>${civ}</section>\n      ${M ? `<section><h6>军事</h6>${M.trend(st, fact)}</section>` : \'\'}', ''],
@@ -150,7 +219,7 @@ export function stagePlanetWorkspace(command) {
       committed = copy(value);
       if (G.parent !== G) G.parent.postMessage({type:'atelier:catalog-changed'}, G.location.origin);
     }, error =>`],
-    ['  G.WorldStore = { init, list, save };', `  async function catalog() {
+    ['  G.WorldStore = { init, list, save };', `  async function catalog(project) {
     await init();
     return new Promise((resolve, reject) => {
       if (!db) { reject(new Error('世界存储连接已关闭')); return; }
@@ -158,12 +227,12 @@ export function stagePlanetWorkspace(command) {
       const get = tx.objectStore('state').get('worlds');
       tx.oncomplete = () => resolve((Array.isArray(get.result) ? get.result : [])
         .filter(record => typeof record?.key === 'string' && typeof record.name === 'string')
-        .map(({key, name, updated, summary, thumb}) => ({key, name, updated, summary, thumb})));
+        .map(project));
       tx.onerror = () => reject(tx.error || new Error('无法读取世界目录'));
       tx.onabort = () => reject(tx.error || new Error('读取世界目录中断'));
     });
   }
-  G.WorldStore = { init, list, save, catalog };`],
+  G.WorldStore = { init, list, save, catalog, flush: () => writes.catch(() => {}) };`],
   ]);
 
   patch('core/render.js', [
@@ -193,10 +262,10 @@ export function stagePlanetWorkspace(command) {
 
   patch('app/main.js', [
     ["  G.Home.init({", `  function createWorld(source) {
-    G.Wizard.open(wizardState(), st => {
+    G.Wizard.open(wizardState(), (st, workspaceMeta) => {
       freshRules(st);
       st.libs = G.Home.snapshot(); st.rlibs = G.RelLib.snapshot(); st.slibs = G.SpeciesLib.snapshot();
-      generate(st);
+      generate(st, null, null, {workspaceMeta});
     }, true, false, source);
   }
   G.Home.init({`],
@@ -224,28 +293,96 @@ export function stagePlanetWorkspace(command) {
       if (new URLSearchParams(location.search).get('create') === '1') $('homeCreate').click();
       if (location.hash) toast('世界链接不完整，请导入完整世界文件',7000);
     }`],
-    ['  if (fromHash) {', `  window.addEventListener('message', async event => {
-    if (event.source !== window.parent || event.origin !== location.origin) return;
-    const {type, key, source} = event.data || {};
-    if (!['atelier:create','atelier:library','atelier:open'].includes(type)) return;
-    if (type === 'atelier:create' && !['procedural','upload','blank'].includes(source)) return;
-    if (pendingGeneration) { toast('当前地图仍在生成，请等待完成'); return; }
-    if (type === 'atelier:open' && app.data && typeof key === 'string' && app.worldKey() === key) {
-      G.Wizard.close(); G.Home.hide(); return;
+    ['const {reroll, creationBuild, editAfterLoad} = pendingGeneration.opts || {};', 'const {reroll, creationBuild, editAfterLoad, workspaceMeta} = pendingGeneration.opts || {};'],
+    ['    const savedRec = await saveWorld(true, creationBuild?.replacesKey);', `    removedCurrentKey = undefined;
+    const savedRec = await saveWorld(true, creationBuild?.replacesKey);
+    if (savedRec && app._lastSaveSucceeded) {
+      if (!savedRec.thumb) ensurePlanet();
+      const previousMeta = G.AtelierWorkspace.read(creationBuild?.replacesKey || reroll?.oldKey);
+      G.AtelierWorkspace.annotate(newKey, {...previousMeta, ...workspaceMeta, visited:Date.now()});
+    }`],
+    ['if (rec && rec.thumbV !== PLANET_THUMB_V)', 'if (rec && (!rec.thumb || rec.thumbV !== PLANET_THUMB_V))'],
+    ['  async function saveWorld(silent = true, replacesKey) {\n    if (!app.data || !app.state) return;', `  let removedCurrentKey;
+  async function saveWorld(silent = true, replacesKey) {
+    if (!app.data || !app.state || removedCurrentKey === G.Config.encode(app.state)) return;`],
+    ['    record.name = name;\n    record.names', '    record.name = name;\n    record.updated = Date.now();\n    record.names'],
+    ['  async function renameSavedWorld(w, name) {', `  async function deleteSavedWorld(record) {
+    const list = loadSaved().filter(item => item.key !== record.key || item.engineVersion !== record.engineVersion);
+    const prior = removedCurrentKey;
+    if (app.state && app.worldKey() === record.key) removedCurrentKey = record.key;
+    if (!await storeSaved(list)) { removedCurrentKey = prior; return false; }
+    if (!list.some(item => item.key === record.key)) {
+      await files.del(record.key);
+      G.AtelierWorkspace.remove(record.key);
     }
-    if (G.Studio.isOpen) {
-      if (type === 'atelier:library') return;
-      await G.Studio.exit();
-      if (G.Studio.isOpen) return;
-    }
-    if (type === 'atelier:create') createWorld(source);
-    if (type === 'atelier:library') { G.Wizard.close(); G.Home.show(); }
-    if (type === 'atelier:open' && typeof key === 'string') {
+    return true;
+  }
+  async function renameSavedWorld(w, name) {`],
+    ['{ storeSaved(list.filter((_, k) => k !== i)); files.del(w.key); renderSaved(); }', '{ if (await deleteSavedWorld(w)) renderSaved(); }'],
+    ['deleteWorld: w => { files.del(w.key); storeSaved(loadSaved().filter(x => x.key !== w.key)); },', 'deleteWorld: deleteSavedWorld,'],
+    ['  async function importWorld(fileObj, handle) {', '  async function importWorld(fileObj, handle, strict = false) {'],
+    ["      if (handle) await files.set(key, handle);\n      $('savedPanel').hidden = true; G.Wizard.close();\n      await generate(st, { name, ms: f.ms }, terrainRaster);\n    } catch (e) { toast('导入失败：' + e.message,8000); }",
+      `      if (handle) await files.set(key, handle);
+      $('savedPanel').hidden = true; G.Wizard.close();
+      await generate(st, { name, ms: f.ms }, terrainRaster, { workspaceMeta:{source:'package'} });
+      return true;
+    } catch (e) { if (strict) throw e; toast('导入失败：' + e.message,8000); }`],
+    ['  if (fromHash) {', `  const host = G.AtelierWorkspace;
+  async function canLeave() {
+    if (pendingGeneration) throw new Error('地图正在生成，请等完成后再离开。');
+    if (G.Studio.isOpen) await G.Studio.exit();
+    if (G.Studio.isOpen) throw new Error('草稿尚未安全保存，请在地图工作区重试。');
+    await G.WorldStore.flush();
+  }
+  app.returnToLauncher = async () => {
+    try { await canLeave(); window.parent.postMessage({type:'atelier:back'}, location.origin); }
+    catch (error) { toast(error.message); }
+  };
+  const findRecord = key => {
+    const world = recordOf(key) || loadSaved().find(record => record.key === key);
+    if (!world) throw new Error('该世界已不在本机目录。');
+    return world;
+  };
+  host.install({
+    'atelier:catalog': async () => {
+      const entries = await G.WorldStore.catalog(record => {
+        let available;
+        try { stateOf(record); available = true; } catch { available = false; }
+        return host.project(record, available);
+      });
+      const unique = new Map();
+      for (const entry of entries) if (!unique.has(entry.key) || entry.available) unique.set(entry.key,entry);
+      return [...unique.values()];
+    },
+    'atelier:can-leave': canLeave,
+    'atelier:create': async ({source}) => {
+      if (!['procedural','upload','blank'].includes(source)) throw new Error('未知地图来源。');
+      await canLeave(); createWorld(source);
+    },
+    'atelier:library': async () => { await canLeave(); G.Wizard.close(); G.Home.show(); },
+    'atelier:open': async ({key}) => {
+      await canLeave();
+      requireCurrent(findRecord(key));
       G.Wizard.close();
-      if (!app.openWorldKey(key)) G.Home.show();
+      if (app.data && app.worldKey() === key && removedCurrentKey !== key) {
+        host.annotate(key,{visited:Date.now()});
+        G.Home.hide(); return;
+      }
+      if (!app.openWorldKey(key)) throw new Error('世界未能打开，请检查存档和素材。');
+    },
+    'atelier:rename': async ({key,name}) => {
+      const value = typeof name === 'string' ? name.trim().slice(0,80) : '';
+      if (!value || !await renameSavedWorld(findRecord(key),value)) throw new Error('世界未能重命名。');
+    },
+    'atelier:delete': async ({key}) => {
+      if (!await deleteSavedWorld(findRecord(key))) throw new Error('世界目录未能保存。');
+    },
+    'atelier:export': async ({key}) => (await worldFile(findRecord(key))).blob,
+    'atelier:import': async ({file}) => {
+      await canLeave();
+      if (!(file instanceof File) || !await importWorld(file, null, true)) throw new Error('世界包未能导入。');
     }
   });
-  if (window.parent !== window) window.parent.postMessage({type:'atelier:ready'}, location.origin);
   if (fromHash) {`],
   ]);
 
@@ -280,7 +417,12 @@ export function stagePlanetWorkspace(command) {
       close();
       app.startCreationBuild(st, {name:d.name, replacesKey:oldKey,
         onReturn:() => open(d, {step:editor.step, savedAt:editor.savedAt}),
-        onDone:async rec => { await saveDraft(d, ''); moveDraft(oldKey, rec.key, d.id); }});
+         onDone:async rec => {
+           const draftMeta = G.AtelierWorkspace.read('draft:' + d.id);
+           G.AtelierWorkspace.annotate(rec.key, draftMeta, oldKey);
+           await saveDraft(d, ''); moveDraft(oldKey, rec.key, d.id);
+           if (window.parent !== window) window.parent.postMessage({type:'atelier:catalog-changed'}, location.origin);
+         }});
     } catch (error) {
       busy(null);
       toast('自然地图准备失败：' + error.message);

@@ -84,7 +84,7 @@
 
   header.addEventListener('click', event => {
     const action = event.target.closest('[data-atlas-action]')?.dataset.atlasAction;
-    if (action === 'back' && !window.Wizard.returnToSources()) window.parent.postMessage({type:'atelier:back'}, location.origin);
+    if (action === 'back' && !window.Wizard.returnToSources()) void window.app?.returnToLauncher?.();
     if (action === 'library') {
       if (mode === 'library' && window.app?.data) window.Home.hide();
       else {

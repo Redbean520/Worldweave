@@ -1,6 +1,7 @@
 import {chromium, expect} from '@playwright/test';
 import {basename, dirname, resolve} from 'node:path';
 import {desktopTestDirectory, launchDesktop} from '../support/desktop.mjs';
+import {createScreen, enterMenu, openListedWorld, worldsScreen} from '../support/launcher.mjs';
 
 const [mode, value, extra] = process.argv.slice(2);
 if (!value || !['--exe', '--browser'].includes(mode)) {
@@ -8,6 +9,8 @@ if (!value || !['--exe', '--browser'].includes(mode)) {
 }
 
 async function exercise(page) {
+  await enterMenu(page);
+  await page.getByRole('button', {name:'制作信息', exact:true}).click();
   await page.getByRole('button', {name:'组件样例', exact:true}).click();
   await expect(page.getByRole('heading', {name:'桌面界面组件'})).toBeFocused();
   await expect(page.getByRole('button', {name:'暂不可用'})).toBeDisabled();
@@ -68,13 +71,14 @@ try {
   }
   if (process.env.ATELIER_FOUNDATION_SCREENSHOT) await page.screenshot({path:process.env.ATELIER_FOUNDATION_SCREENSHOT});
   await page.getByRole('button', {name:'返回 Worldweave'}).click();
-  await expect(page.getByRole('button', {name:'读取世界'})).toBeVisible();
-  await page.getByRole('button', {name:'创建世界', exact:true}).click();
+  await expect(page.getByRole('heading', {name:'制作信息',exact:true})).toBeVisible();
+  await page.getByRole('button', {name:'返回',exact:true}).click();
+  await createScreen(page);
   const frame = page.frameLocator('.planet-workspace iframe');
   const sources = page.getByRole('heading', {name:'选择地图来源'});
   await expect(sources).toBeFocused();
   for (const [name, title] of [
-    ['导入图片', '上传世界地图'], ['空白手绘', '选择世界大小'],
+    ['图片导入', '上传世界地图'], ['空白手绘', '选择世界大小'],
   ]) {
     await page.getByRole('button', {name, exact:true}).click();
     await expect(frame.locator('#wizTitle')).toHaveText(title);
@@ -84,7 +88,7 @@ try {
   }
   if (extra === '--world') {
     const world = '桌面打包验收';
-    await page.getByRole('button', {name:'程序生成', exact:true}).click();
+    await page.getByRole('button', {name:'自然生成', exact:true}).click();
     await frame.locator('#wizWorldName').fill(world);
     await expect(frame.locator('#wizTitle')).toHaveText('星球与恒星');
     for (let step = 0; step < 4; step++) await frame.locator('#wizNext').click();
@@ -98,7 +102,8 @@ try {
     await saved.click();
     await expect(frame.locator('#atlasTitle')).toHaveText(world);
     await page.reload();
-    await saved.click();
+    await worldsScreen(page);
+    await openListedWorld(page, world);
     await expect(frame.locator('#atlasTitle')).toHaveText(world, {timeout:120_000});
     await expect(frame.locator('[data-topic=compo].on')).toBeVisible();
     console.log('世界目录、保存刷新及重开已通过。');
