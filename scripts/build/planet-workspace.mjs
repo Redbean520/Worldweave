@@ -16,6 +16,8 @@ export function stagePlanetWorkspace(command) {
   writeFileSync(resolve(target, 'engine/atelier-wizard.css'), ui('workspace-wizard.css'));
   writeFileSync(resolve(target, 'engine/atelier-workspace.js'), ui('workspace.js'));
   writeFileSync(resolve(target, 'engine/atelier-command.js'), ui('workspace-command.js'));
+  cpSync(fileURLToPath(new URL('../../src/map/workspace/map-query.js', import.meta.url)),
+    resolve(target, 'engine/atelier-map-query.js'));
 
   function patch(path, changes) {
     const filename = resolve(target, 'engine', path);
@@ -40,7 +42,7 @@ export function stagePlanetWorkspace(command) {
     ['<script src="../app/engine-bridge.js?v=150-20261120alpine2"></script>', ''],
     [originalHeader, ui('workspace-header.html').trim()],
     [originalWizard, ui('workspace-wizard.html').trim()],
-    ['<script src="app/main.js?build=151-20261121"></script>', '<script src="atelier-command.js"></script>\n  <script src="app/main.js?build=151-20261121"></script>'],
+    ['<script src="app/main.js?build=151-20261121"></script>', '<script src="atelier-command.js"></script>\n  <script src="atelier-map-query.js"></script>\n  <script src="app/main.js?build=151-20261121"></script>'],
     ['<div id="tip" class="tip" hidden></div>', `<div id="tip" class="tip" hidden></div>\n    ${ui('workspace-preview.html').trim()}`],
     ['编辑地图<small>切到哪张图就改哪张：地形、国家、省份、文化、城市、道路</small>', '编辑地图<small>绘制轮廓、地形与湖泊</small>'],
     ['</head>', '<link rel="stylesheet" href="atelier-natural.css">\n<link rel="stylesheet" href="atelier-workspace.css">\n<link rel="stylesheet" href="atelier-wizard.css">\n</head>'],
@@ -241,7 +243,32 @@ export function stagePlanetWorkspace(command) {
     ["lake: '#aec7c4', coast: '#5a4a32', wave: '#5b7c80', shore: '#e6eadf', lift: '#f3eee2'", "lake: '#a9c9cf', coast: '#42594e', wave: '#547982', shore: '#e3eee5', lift: '#f3eee2'"],
   ]);
 
+  patch('core/society.js', [
+    ['{W,H,N,R,cellKm,NB,cosL,era,admin:AD}', '{W,H,N,R,cellKm,NB,cosL,era,admin:AD,gcKm}'],
+  ]);
+
   patch('core/worker.js', [
+    ['  const G = self;', `  const G = self;
+  if (inWorker) importScripts('../atelier-map-query.js');
+  const mapQuery = G.WorldweaveMapQuery;`],
+    ['function generate(cfg, post, terrainRaster, creation, current, creationFull) {',
+      'function generate(cfg, post, terrainRaster, creation, current, creationFull, mapSession) {'],
+    ["publishWorld(nextWorld, post, 'ready');", "nextWorld.mapSession = mapSession;\n    publishWorld(nextWorld, post, 'ready');"],
+    ['    const economy=human?.economy;', `    const economy=human?.economy;
+    const {latitude:lat, longitude:lon} = mapQuery.positionAt(gx, gy, W, H);`],
+    ['      lat: 90 - gy / H * 180, lon: gx / W * 360 - 180, elev:', '      lat, lon, elev:'],
+    ['if (m.type === \'generate\') generate(m.cfg, post, m.terrainRaster, m.creation, m.current, m.creationFull);', `if (m.type === 'generate') generate(m.cfg, post, m.terrainRaster, m.creation, m.current, m.creationFull, m.mapSession);
+      else if (m.type === 'worldweave-map-query') {
+        const current = world;
+        if (!current || current.mapSession !== m.session) {
+          post({type:m.type, id:m.id, errorCode:'map-changed', error:'地图已切换。'});
+          return;
+        }
+        mapQuery.query(current, m.identity, m.query, probe, G.Climate).then(data => {
+          if (current !== world) post({type:m.type, id:m.id, errorCode:'map-changed', error:'地图已切换。'});
+          else post({type:m.type, id:m.id, data});
+        }).catch(error => post({type:m.type, id:m.id, errorCode:error.code || 'worker-error', error:error.message}));
+      }`],
     ['    if (creation) {\n      // 预览只取已完成的地形', '    if (creation || cfg.atelierNatural) {\n      // 预览只取已完成的地形'],
     ["const authored=creation?.buildMode==='authored';", "const authored=!cfg.atelierNatural && creation?.buildMode==='authored';"],
     ['if(authored){\n      progress(\'地图 · 载入当前编辑\',0.976);', `if (cfg.atelierNatural) {
@@ -261,6 +288,73 @@ export function stagePlanetWorkspace(command) {
   ]);
 
   patch('app/main.js', [
+    ['  let worker = null, seq = 0;', `  let worker = null, seq = 0, workerUnavailable = false;
+  const mapQuery = G.WorldweaveMapQuery;
+  let mapEpoch = 0, mapSession, mapIdentity, mapVisible = false;
+  function mapChanged() {
+    mapEpoch++;
+    if (G.parent !== G) G.parent.postMessage({type:'atelier:map-changed'}, location.origin);
+  }
+  function hideMap() {
+    mapVisible = false;
+    mapChanged();
+  }
+  async function queryMap({query}) {
+    if (workerUnavailable) mapQuery.fail('worker-error', '地图 Worker 不可用，请重新打开世界。');
+    if (pendingGeneration) mapQuery.fail('map-loading', '地图自然数据正在计算。');
+    if (!mapVisible || !mapIdentity) mapQuery.fail('no-map', '当前没有打开的自然地图。');
+    const epoch = mapEpoch;
+    const response = await call('worldweave-map-query', {session:mapSession, identity:mapIdentity, query}, mapQuery.timeoutMs);
+    if (epoch !== mapEpoch) mapQuery.fail('map-changed', '地图已切换。');
+    if (response.error) mapQuery.fail(response.errorCode, response.error);
+    return response.data;
+  }`],
+    ['    worker.onmessage = e => onMsg(e.data);', `    workerUnavailable = false;
+    worker.onmessage = e => onMsg(e.data);`],
+    ["    worker.onerror = e => {\n      const error = new Error('推演线程失败：' + e.message);", `    worker.onerror = worker.onmessageerror = e => {
+      workerUnavailable = true;
+      const error = Object.assign(new Error('推演线程失败：' + (e.message || '消息无法解码')), {code:'worker-error'});`],
+    ['  function call(type, payload) {', '  function call(type, payload, timeoutMs) {'],
+    ['    const promise = new Promise((resolve, reject) => { pending.set(id, { resolve, reject, type }); try { post({ type, id, ...payload }); } catch (error) { pending.delete(id); reject(error); } });', `    const promise = new Promise((resolve, reject) => {
+      const timer = timeoutMs === undefined ? undefined : setTimeout(() => {
+        pending.delete(id);
+        reject(Object.assign(new Error('地图 Worker 查询超时。'), {code:'timeout'}));
+      }, timeoutMs);
+      const finish = callback => value => { clearTimeout(timer); callback(value); };
+      pending.set(id, {resolve:finish(resolve), reject:finish(reject), type});
+      try { post({ type, id, ...payload }); }
+      catch (error) { pending.delete(id); clearTimeout(timer); reject(error); }
+    });`],
+    ['    pendingGeneration = { state:st, restore, preparedTerrain, opts };', `    if (workerUnavailable) { worker.terminate(); startWorker(); }
+    mapChanged();
+    const job = { state:st, restore, preparedTerrain, opts, mapSession:mapEpoch };
+    pendingGeneration = job;`],
+    ['    pendingGeneration.cfg = genCfg;', `    const spec = mapQuery.grid(genCfg.W / 2, genCfg.H / 2, genCfg.radius);
+    const sourceKey = opts?.creationBuild?.replacesKey || opts?.reroll?.oldKey;
+    const record = restore ? recordOf(G.Config.encode(st)) : sourceKey ? recordOf(sourceKey) : undefined;
+    let prior = sourceKey && app.state && app.worldKey() === sourceKey ? mapIdentity : undefined;
+    if (!prior && record) {
+      prior = mapQuery.readIdentity(record.mapIdentity);
+      if (!prior) {
+        const cfg = G.Config.toCfg(stateOf(record));
+        prior = await mapQuery.legacyIdentity(record.engineVersion, record.key, record.state,
+          mapQuery.grid(cfg.W / 2, cfg.H / 2, cfg.radius));
+      }
+    }
+    job.mapIdentity = restore && prior && mapQuery.sameGrid(prior.grid, spec) ? prior :
+      restore && !prior ? await mapQuery.legacyIdentity(st.engine || VER, G.Config.encode(st), st, spec) :
+      mapQuery.nextIdentity(prior, spec, opts?.reroll?.group === 't');
+    if (pendingGeneration !== job) return;
+    job.cfg = genCfg;`],
+    ["post({ type: 'generate', cfg: genCfg, terrainRaster, creation, creationFull, current });",
+      "post({ type: 'generate', cfg: genCfg, terrainRaster, creation, creationFull, current, mapSession:job.mapSession });"],
+    ['    app.state = pendingGeneration.state; genCfg = pendingGeneration.cfg; pendingGeneration = null;', `    const job = pendingGeneration;
+    app.state = job.state; genCfg = job.cfg; pendingGeneration = null;
+    mapIdentity = job.mapIdentity;
+    mapSession = job.mapSession;
+    mapVisible = true;
+    mapChanged();`],
+    ["    if (act === 'home') G.Home.show();", "    if (act === 'home') { hideMap(); G.Home.show(); }"],
     ["  G.Home.init({", `  function createWorld(source) {
     G.Wizard.open(wizardState(), (st, workspaceMeta) => {
       freshRules(st);
@@ -287,7 +381,7 @@ export function stagePlanetWorkspace(command) {
     ["$('worldStats').textContent = `${s.countries} 个国家${s.looseCountries ? `（含 ${s.looseCountries} 个游牧与部落政体）` : ''} · ${s.provinces} 个省份 · ${s.settlements} 处聚落`;", "$('worldStats').textContent = `自然地图 · ${m.W} × ${m.H}`;"],
     ['<h3>${s.worldName}星</h3>', "<h3>${esc($('worldName').textContent)}</h3>"],
     ['历史已按你的世界重新推演${extra}', '自然地图已按草稿更新${extra}'],
-    ['summary: `${s.countries} 国 · ${s.provinces} 省 · ${s.settlements} 聚落 · ${fmtPop(s.population)}人 · ${app.data.W}×${app.data.H}`,', 'summary: `自然地图 · ${app.data.W}×${app.data.H}`, naturalAdapterVersion: 1,'],
+    ['summary: `${s.countries} 国 · ${s.provinces} 省 · ${s.settlements} 聚落 · ${fmtPop(s.population)}人 · ${app.data.W}×${app.data.H}`,', 'summary: `自然地图 · ${app.data.W}×${app.data.H}`, naturalAdapterVersion: 1, mapIdentity,'],
     ["} else { G.Home.show(); if(location.hash) toast('世界链接不完整，请导入完整世界文件',7000); }", `} else {
       G.Home.show();
       if (new URLSearchParams(location.search).get('create') === '1') $('homeCreate').click();
@@ -321,6 +415,17 @@ export function stagePlanetWorkspace(command) {
     ['{ storeSaved(list.filter((_, k) => k !== i)); files.del(w.key); renderSaved(); }', '{ if (await deleteSavedWorld(w)) renderSaved(); }'],
     ['deleteWorld: w => { files.del(w.key); storeSaved(loadSaved().filter(x => x.key !== w.key)); },', 'deleteWorld: deleteSavedWorld,'],
     ['  async function importWorld(fileObj, handle) {', '  async function importWorld(fileObj, handle, strict = false) {'],
+    ['    const file = Object.assign({ engineVersion: rec.engineVersion,',
+      '    const file = Object.assign({ mapIdentity: rec.mapIdentity, engineVersion: rec.engineVersion,'],
+    ['      const st = G.Config.validateState(f.state), key = G.Config.encode(st), name = f.name || \'导入的世界\';', `      const st = G.Config.validateState(f.state), key = G.Config.encode(st), name = f.name || '导入的世界';
+      const mapIdentity = mapQuery.readIdentity(f.mapIdentity);
+      if (mapIdentity) {
+        const cfg = G.Config.toCfg(st);
+        if (!mapQuery.sameGrid(mapIdentity.grid, mapQuery.grid(cfg.W / 2, cfg.H / 2, cfg.radius))) {
+          mapQuery.fail('invalid-identity', '世界包的地图身份与地图规格不匹配。');
+        }
+      }`],
+    ['storeSaved([{ key, engineVersion: f.engineVersion,', 'storeSaved([{ key, mapIdentity, engineVersion: f.engineVersion,'],
     ["      if (handle) await files.set(key, handle);\n      $('savedPanel').hidden = true; G.Wizard.close();\n      await generate(st, { name, ms: f.ms }, terrainRaster);\n    } catch (e) { toast('导入失败：' + e.message,8000); }",
       `      if (handle) await files.set(key, handle);
       $('savedPanel').hidden = true; G.Wizard.close();
@@ -335,7 +440,7 @@ export function stagePlanetWorkspace(command) {
     await G.WorldStore.flush();
   }
   app.returnToLauncher = async () => {
-    try { await canLeave(); window.parent.postMessage({type:'atelier:back'}, location.origin); }
+    try { await canLeave(); hideMap(); window.parent.postMessage({type:'atelier:back'}, location.origin); }
     catch (error) { toast(error.message); }
   };
   const findRecord = key => {
@@ -344,6 +449,7 @@ export function stagePlanetWorkspace(command) {
     return world;
   };
   host.install({
+    'atelier:map-query': queryMap,
     'atelier:catalog': async () => {
       const entries = await G.WorldStore.catalog(record => {
         let available;
@@ -357,17 +463,20 @@ export function stagePlanetWorkspace(command) {
     'atelier:can-leave': canLeave,
     'atelier:create': async ({source}) => {
       if (!['procedural','upload','blank'].includes(source)) throw new Error('未知地图来源。');
-      await canLeave(); createWorld(source);
+      await canLeave(); hideMap(); createWorld(source);
     },
-    'atelier:library': async () => { await canLeave(); G.Wizard.close(); G.Home.show(); },
+    'atelier:library': async () => { await canLeave(); hideMap(); G.Wizard.close(); G.Home.show(); },
     'atelier:open': async ({key}) => {
       await canLeave();
       requireCurrent(findRecord(key));
       G.Wizard.close();
-      if (app.data && app.worldKey() === key && removedCurrentKey !== key) {
+      if (app.data && app.worldKey() === key && removedCurrentKey !== key && !workerUnavailable) {
+        mapVisible = true;
+        mapChanged();
         host.annotate(key,{visited:Date.now()});
         G.Home.hide(); return;
       }
+      if (workerUnavailable) { worker.terminate(); startWorker(); hideMap(); }
       if (!app.openWorldKey(key)) throw new Error('世界未能打开，请检查存档和素材。');
     },
     'atelier:rename': async ({key,name}) => {
@@ -376,6 +485,7 @@ export function stagePlanetWorkspace(command) {
     },
     'atelier:delete': async ({key}) => {
       if (!await deleteSavedWorld(findRecord(key))) throw new Error('世界目录未能保存。');
+      if (app.state && app.worldKey() === key) hideMap();
     },
     'atelier:export': async ({key}) => (await worldFile(findRecord(key))).blob,
     'atelier:import': async ({file}) => {

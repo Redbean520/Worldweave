@@ -36,7 +36,7 @@
         const result = await actions[command.type](command);
         send({type:'atelier:result', id:command.id, value:result});
       } catch (error) {
-        send({type:'atelier:result', id:command.id, error:error.message || String(error)});
+        send({type:'atelier:result', id:command.id, error:error.message || String(error), errorCode:error.code});
       }
     });
     send({type:'atelier:ready'});

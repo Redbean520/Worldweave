@@ -7,7 +7,7 @@ Worldweave 是一款开放式世界战略与文明模拟游戏。项目标识符
 | 目录 | 职责 |
 |---|---|
 | `src/app`、`src/ui` | 启动、当前世界工作台、平台文件入口及 React 组件 |
-| `src/map/workspace` | 主地图目录、iframe 集成的界面资源 |
+| `src/map/workspace` | 主地图目录、iframe 集成与 [只读地图接口](docs/architecture/map-access.md) |
 | `src/legacy` | 历史 JSON、自然地图生成与渲染兼容 |
 | `src-tauri`、`scripts` | 本地桌面宿主、依赖准备、构建与启动 |
 | `tests`、`docs` | 验收、样例、设计、任务与历史记录 |
@@ -29,6 +29,7 @@ npm test
 npm run build
 npm run test:launcher                     # 需先启动开发服务或生产预览
 npm run test:maps                         # 需先启动开发服务或生产预览
+npm run test:map-access                   # 同上。覆盖地图契约、修订、故障和性能
 npm run desktop:portable
 npm run test:launcher -- --exe "<Worldweave.exe>"
 npm run test:desktop -- --exe "<Worldweave.exe>" --world

@@ -9,11 +9,12 @@
 | WF-001C | 已验收。实际命令、运行结果、测试修正和覆盖缺口详见 [本轮开发日志](docs/logs/WF-001B-001C.md)。 |
 | 正式主界面与工程质量治理 | 已实现并验收。正式标题、六项菜单、三步创建流程、世界管理和本机设置见 [主界面设计](docs/design/MAIN_MENU.md)。最终桌面与回归结果见 [主界面开发日志](docs/logs/main-menu.md)。 |
 | 地图主路径与旧 JSON | 已实现并经本轮回归。固定种子地图、图片导入、草稿续编、自然图层、地球仪、重构前后 `.planet.zip`、旧 JSON 和原生桌面运行均通过对应验证。 |
+| WF-002 地图接口标准化 | 已设计、已实现、已测试、已通过工程验收。见 [WF-002](docs/tasks/WF-002-map-interface.md)。 |
 | 游戏设计 | 已确认愿景及系统目标。详见 [设计总纲](docs/design/GDD.md)。 |
 | 持续模拟、人口、经济、政治、军事、科技 | 仍为后续设计目标。当前地图使用自然模式。 |
 
-2026-11-29 已生产构建正式主界面与 Windows 便携版。主界面、地图回归及原生能力的真实结果见 [主界面开发日志](docs/logs/main-menu.md)。 [当前便携产物](../releases/windows/20261129T031739811Z/Worldweave.exe)
+2026-11-29 已生产构建 WF-002 的 Windows 便携版，验证结果见 [WF-002 开发日志](docs/logs/WF-002.md)。 [当前便携产物](../releases/windows/20261129T070601271Z/Worldweave.exe)
 
 剩余限制包括地图引擎完整再分发确认、从空缓存经 npm Registry 安装复测、更早的引擎版本世界包样本和独立本机地图副本。未接通的设置见主界面设计。世界简介仅保存在本机。
 
-下一项候选任务见 [WF-002](docs/tasks/WF-002-map-interface.md)，须另行授权。接续入口见 [HANDOFF](HANDOFF.md)。
+接续入口见 [HANDOFF](HANDOFF.md)。WF-010 需单独授权。
